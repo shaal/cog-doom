@@ -20,10 +20,10 @@ jobs:
 
       - name: Cross-build cog-doom-arm (armhf, via the cog's own Dockerfile)
         run: |
-          docker build -t cog-doom-arm -f Dockerfile .
-          cid=$(docker create cog-doom-arm)
-          docker cp "$cid:/cog-doom-arm" ./cog-doom-arm
-          docker rm "$cid"
+          # The Dockerfile's final stage is FROM scratch, so export its filesystem with buildx
+          # `-o` (the create/cp dance fails on a scratch image — "no command specified").
+          docker build -o type=local,dest=out -f Dockerfile .
+          mv out/cog-doom-arm ./cog-doom-arm
           sha256sum cog-doom-arm | tee cog-doom-arm.sha256
           file cog-doom-arm || true
 
