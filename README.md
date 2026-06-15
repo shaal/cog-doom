@@ -1,3 +1,5 @@
+<img width="1404" height="1151" alt="doom-cognitum-seed" src="https://github.com/user-attachments/assets/d0784b20-99a2-44ad-9971-c1dec1a54556" />
+
 # cog-doom — DOOM on your Cognitum Seed
 
 Play **DOOM** in your phone's browser, rendered on-device. The cog runs the
