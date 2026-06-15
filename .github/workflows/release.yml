@@ -1,0 +1,39 @@
+name: Release binary
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to (re)build and release, e.g. v0.1.0'
+        required: true
+permissions:
+  contents: write   # create releases + upload assets
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: "${{ inputs.tag || github.ref_name }}"
+
+      - name: Cross-build cog-doom-arm (armhf, via the cog's own Dockerfile)
+        run: |
+          docker build -t cog-doom-arm -f Dockerfile .
+          cid=$(docker create cog-doom-arm)
+          docker cp "$cid:/cog-doom-arm" ./cog-doom-arm
+          docker rm "$cid"
+          sha256sum cog-doom-arm | tee cog-doom-arm.sha256
+          file cog-doom-arm || true
+
+      - name: Publish the release (binary + manifest)
+        env:
+          GH_TOKEN: "${{ github.token }}"
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          SHA="$(cut -d' ' -f1 cog-doom-arm.sha256)"
+          gh release create "$TAG" cog-doom-arm cog.toml cog-doom-arm.sha256 \
+            --title "cog-doom $TAG" \
+            --notes "armhf \`cog-doom-arm\` + \`cog.toml\` manifest. cog-doom-arm sha256: \`$SHA\`" \
+          || gh release upload "$TAG" cog-doom-arm cog.toml cog-doom-arm.sha256 --clobber
